@@ -47,7 +47,13 @@ act 23 "改文章再建置";              F=$(ls content/*.md | grep -v index.md
 c "echo '' >> \"$F\" && echo '（改一個字測試建置快取）' >> \"$F\""; c "time docker build -t study-blog:v1 . 2>&1 | grep -E 'CACHED|DONE|COPY|RUN' "
 act 24 ".dockerignore";             c "printf 'node_modules\npublic\n.git\n.quartz-cache\n' > .dockerignore"; c "cat .dockerignore"
 act 25 "Dockerfile.site";           c "cp .github/handson/Dockerfile.site Dockerfile.site"; c "cat Dockerfile.site"
-act 26 "建置 v2 比大小";            c "time docker build -f Dockerfile.site -t study-blog:v2 ."; c "docker images study-blog"
+act 26 "建置 v2 比大小";            c "time docker build -f Dockerfile.site -t study-blog:v2 . 2>&1 | grep -vE '^#[0-9]+ (sha256|extracting)'"
+if ! docker image inspect study-blog:v2 >/dev/null 2>&1; then
+  note "建置失敗：npm ci 要求 package.json 和 package-lock.json 完全一致，範本的 lock 檔過期。改成跟官方 Dockerfile 一樣用 npm install＋npx quartz plugin install 再試一次"
+  c "cp .github/handson/Dockerfile.site.fixed Dockerfile.site"; c "cat Dockerfile.site"
+  c "time docker build -f Dockerfile.site -t study-blog:v2 . 2>&1 | grep -vE '^#[0-9]+ (sha256|extracting)' | tail -n 40"
+fi
+c "docker images study-blog"
 act 27 "跑正式版";                  c "docker run -d --name site -p 8081:80 study-blog:v2"; waitfor http://localhost:8081; c "curl -s localhost:8081 | grep -o '<title>[^<]*</title>'"; shot http://localhost:8081 27-site-v2
 
 act 29 "登入映像倉庫";              note "（沒有 Docker Hub 帳號，改用 GitHub 的映像倉庫 ghcr.io，用 GitHub Actions 的臨時權杖登入）"
@@ -63,7 +69,9 @@ act 37 "改文章預覽自己更新";        F=$(ls content/*.md | grep -v index
 c "echo '' >> \"$F\" && echo 'COMPOSE-LIVE-EDIT：這一句是存檔後即時出現的' >> \"$F\""; sleep 15
 c "docker compose logs --since 30s | tail -n 10"
 c "curl -s localhost:8080/ | grep -c 'COMPOSE-LIVE-EDIT' || true"
-P=$(basename "$F" .md); c "curl -s \"localhost:8080/$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1].replace(' ','-')))" "$P")\" | grep -o 'COMPOSE-LIVE-EDIT[^<]*' | head -1"
+c "docker compose exec writer grep -rl COMPOSE-LIVE-EDIT public | head -3"
+P=$(basename "$F" .md); U=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1].replace(' ','-').lower()))" "$P")
+c "curl -s localhost:8080/$U | grep -o 'COMPOSE-LIVE-EDIT[^<]*' | head -1"; shot "http://localhost:8080/$U" 37-live-edit
 act 38 "compose ps";                c "docker compose ps"
 act 39 "一行收工";                  c "docker compose down"; c "docker ps -a"
 act 40 "清映像檔";                  c "docker images"; c "docker rmi nginx"; c "docker images"
