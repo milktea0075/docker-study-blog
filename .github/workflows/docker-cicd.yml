@@ -1,0 +1,47 @@
+name: docker-cicd
+on:
+  push:
+    branches: [claude/docker-cicd]
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 每篇文章都要有 title
+        run: |
+          fail=0
+          for f in content/*.md; do
+            grep -q '^title:' "$f" || { echo "缺少 title：$f"; fail=1; }
+          done
+          exit $fail
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 建置正式版映像檔
+        run: docker build -f Dockerfile.site -t study-blog:ci .
+      - name: 跑起來確認首頁有內容
+        run: |
+          docker run -d --name site -p 8081:80 study-blog:ci
+          sleep 3
+          curl -sf localhost:8081 | grep -q '<title>'
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    if: ${{ vars.DEPLOY_ENABLED != 'false' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.site
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/study-blog:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/study-blog:${{ github.sha }}
