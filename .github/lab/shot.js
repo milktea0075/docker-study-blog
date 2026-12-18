@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
   const [url, out, wait = '2500', w = '1280', h = '800'] = process.argv.slice(2);
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: +w, height: +h }, deviceScaleFactor: 1, colorScheme: 'light' });
-  await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 }).catch(e => console.log('goto:', e.message));
+  await page.goto(url, { waitUntil: 'load', timeout: 30000 }).catch(e => console.log('goto:', e.message));
   await page.waitForTimeout(+wait);
   // Alerts 頁：把規則展開，看得到 CxcxcWebDown
   if (url.includes('/alerts')) {
