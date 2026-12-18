@@ -4,7 +4,7 @@ LOG=/tmp/handson/logs; SHOT=/tmp/handson/shots; mkdir -p "$LOG" "$SHOT"
 act(){ CUR="$LOG/$1.txt"; echo "===== 動作 $1 $2 =====" | tee -a "$LOG/all.txt"; : > "$CUR"; }
 c(){ echo "\$ $1" | tee -a "$CUR" "$LOG/all.txt"; bash -c "$1" 2>&1 | tee -a "$CUR" "$LOG/all.txt"; }
 note(){ echo "# $1" | tee -a "$CUR" "$LOG/all.txt"; }
-shot(){ google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars --window-size=1280,800 --screenshot="$SHOT/$2.png" "$1" >/dev/null 2>&1; }
+shot(){ timeout 60 google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars --window-size=1280,800 --screenshot="$SHOT/$2.png" "$1" >/dev/null 2>&1; }
 U=.github/unit5
 # 前置：講義說接著前面的練習做，所以先補上 3-2 的 .dockerignore
 printf 'node_modules\npublic\n.git\n.quartz-cache\n' > .dockerignore
@@ -17,7 +17,7 @@ c "cp $U/Dockerfile.v1 web/Dockerfile && cat web/Dockerfile"
 c "docker build -t cxcxc-web:v1 -f web/Dockerfile . 2>&1 | grep -vE '^#[0-9]+ (sha256|extracting)'"
 c "docker run -d --name cxcxc-web -p 8080:80 cxcxc-web:v1"; sleep 2
 c "curl localhost:8080/healthz"; c "curl -s localhost:8080/cloud-ai-big-picture.md | head -12"
-c "curl -s localhost:8080/ | grep -o '<title>[^<]*</title>'"; shot http://localhost:8080/cloud-ai-big-picture.md 42-raw-md
+c "curl -s localhost:8080/ | grep -o '<title>[^<]*</title>'"
 act 43 "加上第二個 FROM"
 c "docker rm -f cxcxc-web"; c "cp $U/Dockerfile.v2 web/Dockerfile && cat web/Dockerfile"
 c "docker build -t cxcxc-web:v2 -f web/Dockerfile . 2>&1 | grep -vE '^#[0-9]+ (sha256|extracting)' | tail -n 30"
