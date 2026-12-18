@@ -1,0 +1,13 @@
+name: cxcxc
+services:
+  cxcxc-web:
+    container_name: cxcxc-web
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    ports:
+      - "8080:80"
+  cxcxc-checker:
+    container_name: cxcxc-checker
+    image: curlimages/curl
+    command: sh -c 'while true; do curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/healthz; sleep 10; done'

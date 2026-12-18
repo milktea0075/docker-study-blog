@@ -1,7 +1,7 @@
 name: docker-handson
 on:
   push:
-    branches: [claude/docker-handson]
+    branches: [claude/docker-unit5]
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,39 +17,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_USER: ${{ github.repository_owner }}
-        run: bash .github/handson/run.sh
+        run: bash .github/unit5/run.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: handson-me
-          path: /tmp/handson
-  colleague:
-    needs: me
-    runs-on: ubuntu-latest
-    steps:
-      - name: 安裝中文字型（截圖用）
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk >/dev/null
-      - name: 動作 32 同事一行指令跑起來（全新機器）
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_USER: ${{ github.repository_owner }}
-        run: |
-          mkdir -p /tmp/handson/logs /tmp/handson/shots
-          L=/tmp/handson/logs/32.txt
-          { echo '# 全新的機器，沒有這包映像檔'
-            echo '$ docker images'; docker images
-            echo '# 倉庫目前是私人的，同事先登入才拉得到（Docker Hub 公開倉庫可以省略這步）'
-            echo "$GH_TOKEN" | docker login ghcr.io -u "$GH_USER" --password-stdin
-            echo "\$ docker run -d -p 8080:80 ghcr.io/$GH_USER/study-blog:v2"
-            docker run -d -p 8080:80 ghcr.io/$GH_USER/study-blog:v2
-            sleep 3
-            echo '$ docker ps'; docker ps
-            echo '$ curl -s localhost:8080 | grep -o "<title>[^<]*</title>"'; curl -s localhost:8080 | grep -o "<title>[^<]*</title>"
-            docker logout ghcr.io
-          } 2>&1 | tee $L
-          google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars --window-size=1280,800 --screenshot=/tmp/handson/shots/32-colleague.png http://localhost:8080 || true
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: handson-colleague
           path: /tmp/handson
