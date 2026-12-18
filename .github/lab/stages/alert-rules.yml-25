@@ -1,0 +1,16 @@
+groups:
+  - name: cxcxc-web
+    rules:
+      # 網站掛了：exporter 讀不到狀態頁時，nginx_up 會變成 0
+      - alert: CxcxcWebDown
+        expr: nginx_up == 0
+        for: 30s                  # 狀況持續 30 秒才算數，避免一閃而過就告警
+        annotations:
+          summary: cxcxc-web 網站沒有回應
+
+      # 流量暴增：最近一分鐘平均每秒請求數超過 5
+      - alert: CxcxcTrafficSpike
+        expr: rate(nginx_http_requests_total[1m]) > 5
+        for: 30s
+        annotations:
+          summary: cxcxc-web 每秒請求數超過 5

@@ -1,0 +1,24 @@
+name: prometheus-handson
+on:
+  push:
+    branches: [claude/prometheus-lab]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  handson:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 安裝中文字型和無頭瀏覽器（截圖用）
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk jq >/dev/null
+          npm i -g playwright@1 >/dev/null && npx playwright install --with-deps chromium >/dev/null
+          echo "NODE_PATH=$(npm root -g)" >> $GITHUB_ENV
+      - name: 動作 01～29 與延伸練習
+        run: bash .github/lab/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prometheus-handson
+          path: /tmp/handson

@@ -1,0 +1,35 @@
+# 這組服務的專案名稱：容器、網路名稱都會帶 cxcxc
+name: cxcxc
+
+services:
+  # 公司網站：nginx 送出網頁
+  cxcxc-web:
+    image: nginx:1.30.9-alpine
+    ports:
+      - "8080:80"        # 主機 8080 → 容器 80
+      - "8081:8081"      # 狀態頁：開放只為了讓我們看原始內容，正式環境可以不開
+    volumes:
+      # 把設定檔和網頁掛進容器：改了檔案，重啟就生效
+      - ./web/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./web/html:/usr/share/nginx/html:ro
+
+  # 之後會在這裡加上 cxcxc-exporter、cxcxc-prometheus
+  # 狀態輸出服務：讀 nginx 的狀態頁，轉成 Prometheus 讀得懂的格式
+  cxcxc-exporter:
+    image: nginx/nginx-prometheus-exporter:1.5.1
+    environment:
+      # 告訴 exporter 去哪裡讀狀態頁；用服務名稱 cxcxc-web 就找得到網站
+      SCRAPE_URI: http://cxcxc-web:8081/stub_status
+    ports:
+      - "9113:9113"      # 打開 9113/metrics，可以看到轉好的數字
+    depends_on:
+      - cxcxc-web        # 先有網站，才有狀態可以讀
+
+  # 監控服務：每 5 秒去 exporter 抓一次數字、存下來，提供查詢、圖表、告警
+  cxcxc-prometheus:
+    image: prom/prometheus:v3.5.0
+    ports:
+      - "9090:9090"      # 打開 9090 就是 Prometheus 的網頁
+    volumes:
+      # 把 prometheus 資料夾（prometheus.yml、之後的 alert-rules.yml）掛進容器
+      - ./prometheus:/etc/prometheus:ro

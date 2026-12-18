@@ -1,0 +1,14 @@
+# 全域設定
+global:
+  scrape_interval: 5s        # 每 5 秒去抓一次數字（實務常見 15 秒，練習調短，不用乾等）
+  evaluation_interval: 5s    # 每 5 秒檢查一次告警規則
+
+# 告警規則放在哪個檔案（跟這份設定在同一個資料夾）
+rule_files:
+  - alert-rules.yml
+
+# 要抓誰
+scrape_configs:
+  - job_name: cxcxc-web      # 這組目標的名字，查詢結果會帶著 job="cxcxc-web"
+    static_configs:
+      - targets: ["cxcxc-exporter:9113"]   # 用服務名稱找到 exporter，9113 是它的埠

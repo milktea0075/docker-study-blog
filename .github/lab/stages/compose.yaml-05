@@ -1,0 +1,16 @@
+# 這組服務的專案名稱：容器、網路名稱都會帶 cxcxc
+name: cxcxc
+
+services:
+  # 公司網站：nginx 送出網頁
+  cxcxc-web:
+    image: nginx:1.30.9-alpine
+    ports:
+      - "8080:80"        # 主機 8080 → 容器 80
+      - "8081:8081"      # 狀態頁：開放只為了讓我們看原始內容，正式環境可以不開
+    volumes:
+      # 把設定檔和網頁掛進容器：改了檔案，重啟就生效
+      - ./web/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./web/html:/usr/share/nginx/html:ro
+
+  # 之後會在這裡加上 cxcxc-exporter、cxcxc-prometheus
